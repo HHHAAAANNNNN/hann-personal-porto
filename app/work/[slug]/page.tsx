@@ -8,6 +8,7 @@ import MetaRow from "@/components/work/MetaRow";
 import MoreWorks from "@/components/work/MoreWorks";
 import { getWorkBySlug, works, workIndex } from "@/content/works";
 import { asset } from "@/lib/asset";
+import { richTextToPlainText } from "@/lib/richtext";
 
 type WorkPageProps = {
   params: Promise<{ slug: string }>;
@@ -30,14 +31,15 @@ export async function generateMetadata({
   }
 
   const coverImage = work.cover ? asset(work.cover) : "";
+  const summary = richTextToPlainText(work.summary);
 
   return {
     title: work.title,
-    description: work.summary,
+    description: summary,
     openGraph: {
       type: "article",
       title: work.title,
-      description: work.summary,
+      description: summary,
       ...(coverImage
         ? { images: [{ url: coverImage, alt: work.coverAlt }] }
         : {}),
@@ -45,7 +47,7 @@ export async function generateMetadata({
     twitter: {
       card: "summary_large_image",
       title: work.title,
-      description: work.summary,
+      description: summary,
       ...(coverImage ? { images: [coverImage] } : {}),
     },
   };

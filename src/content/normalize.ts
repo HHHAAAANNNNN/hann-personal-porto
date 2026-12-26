@@ -28,6 +28,19 @@ export function text(value: unknown, fallback = ""): string {
   return fallback;
 }
 
+export function richText(value: unknown): string {
+  const raw = text(value);
+  if (!raw) return "";
+  if (!/[<>]/.test(raw)) return raw;
+  // Treat HTML that has no visible text (e.g. "<p><br></p>") as empty.
+  const visible = raw
+    .replace(/<[^>]*>/g, "")
+    .replace(/&nbsp;/gi, " ")
+    .trim();
+  if (visible) return raw;
+  return /<(?:br|hr)\b/i.test(raw) ? raw : "";
+}
+
 export function textList(value: unknown): string[] {
   if (Array.isArray(value)) {
     return value

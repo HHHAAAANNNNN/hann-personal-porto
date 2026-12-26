@@ -2,6 +2,7 @@ import Reveal from "@/components/ui/Reveal";
 import SkillBar from "./SkillBar";
 import { tools } from "@/content/tools";
 import { toolsCopy } from "@/content/home";
+import { renderRichTextBlock } from "@/lib/richtext";
 
 export default function Tools() {
   if (!tools.length) return null;
@@ -37,38 +38,44 @@ export default function Tools() {
           </div>
 
           <div className="border-t border-line lg:col-span-7">
-            {tools.map((tool, index) => (
-              <Reveal key={tool.id} delay={index * 0.035}>
-                <article className="group border-b border-line py-7">
-                  <div className="grid gap-2 sm:grid-cols-12 sm:items-baseline sm:gap-4">
-                    <span className="micro sm:col-span-1">
-                      {String(index + 1).padStart(2, "0")}
-                    </span>
-                    <h3 className="text-[24px] leading-none font-semibold tracking-[-0.02em] text-white transition-transform duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:translate-x-1 sm:col-span-5">
-                      {tool.name}
-                    </h3>
-                    <p className="micro text-white normal-case sm:col-span-4">
-                      {tool.category}
-                    </p>
-                    <p className="micro text-left tabular-nums text-white sm:col-span-2 sm:text-right">
-                      {tool.proficiency}%
-                    </p>
-                  </div>
+            {tools.map((tool, index) => {
+              const descriptionHtml = renderRichTextBlock(tool.description);
+              return (
+                <Reveal key={tool.id} delay={index * 0.035}>
+                  <article className="group border-b border-line py-7">
+                    <div className="grid gap-2 sm:grid-cols-12 sm:items-baseline sm:gap-4">
+                      <span className="micro sm:col-span-1">
+                        {String(index + 1).padStart(2, "0")}
+                      </span>
+                      <h3 className="text-[24px] leading-none font-semibold tracking-[-0.02em] text-white transition-transform duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:translate-x-1 sm:col-span-5">
+                        {tool.name}
+                      </h3>
+                      <p className="micro text-white normal-case sm:col-span-4">
+                        {tool.category}
+                      </p>
+                      <p className="micro text-left tabular-nums text-white sm:col-span-2 sm:text-right">
+                        {tool.proficiency}%
+                      </p>
+                    </div>
 
-                  <div className="mt-5 grid gap-4 sm:grid-cols-12 sm:items-center sm:gap-4">
-                    <p className="body-copy text-[16px] sm:col-span-5 sm:col-start-2">
-                      {tool.description}
-                    </p>
-                    <SkillBar
-                      name={tool.name}
-                      proficiency={tool.proficiency}
-                      ariaSuffix={toolsCopy.progressAriaSuffix}
-                      delay={index * 0.06}
-                    />
-                  </div>
-                </article>
-              </Reveal>
-            ))}
+                    <div className="mt-5 grid gap-4 sm:grid-cols-12 sm:items-center sm:gap-4">
+                      {descriptionHtml ? (
+                        <div
+                          className="body-copy md-content text-[16px] sm:col-span-5 sm:col-start-2"
+                          dangerouslySetInnerHTML={{ __html: descriptionHtml }}
+                        />
+                      ) : null}
+                      <SkillBar
+                        name={tool.name}
+                        proficiency={tool.proficiency}
+                        ariaSuffix={toolsCopy.progressAriaSuffix}
+                        delay={index * 0.06}
+                      />
+                    </div>
+                  </article>
+                </Reveal>
+              );
+            })}
           </div>
         </div>
       </div>

@@ -150,6 +150,45 @@ test("unsupported/legacy object arrays stay out of schema and are preserved", ()
   }
 });
 
+test("long narrative fields use non-textarea editable types", () => {
+  const typeOf = (collectionId, fieldKey) => {
+    const collection = schema.collections.find((item) => item.id === collectionId);
+    const field = collection?.fields.find((item) => item.key === fieldKey);
+    assert.ok(field, `${collectionId}.${fieldKey} exists in schema`);
+    return field.type;
+  };
+
+  for (const key of ["summary"]) assert.equal(typeOf("works", key), "richtext");
+  for (const id of ["services", "tools"]) {
+    assert.equal(typeOf(id, "description"), "richtext");
+  }
+  for (const [id, key] of [
+    ["about", "statement"],
+    ["approach", "intro"],
+    ["experience", "description"],
+  ]) {
+    assert.equal(typeOf(id, key), "markdown");
+  }
+
+  // Short/structured fields must stay non-richtext.
+  for (const collection of schema.collections) {
+    for (const field of collection.fields) {
+      if (
+        ["works.summary", "services.description", "tools.description"].includes(
+          `${collection.id}.${field.key}`,
+        )
+      ) {
+        continue;
+      }
+      assert.notEqual(
+        field.type,
+        "richtext",
+        `${collection.id}.${field.key} should not be richtext`,
+      );
+    }
+  }
+});
+
 test("visual-editing preview is enabled only for marked single collections", () => {
   const previewCollections = schema.collections.filter(
     (collection) => collection.preview,

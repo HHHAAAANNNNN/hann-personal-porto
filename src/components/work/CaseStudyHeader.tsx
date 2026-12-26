@@ -6,10 +6,12 @@ import type { Work } from "@/types";
 import { asset } from "@/lib/asset";
 import CoverVideo from "./CoverVideo";
 import { works } from "@/content/works";
+import { renderRichTextBlock } from "@/lib/richtext";
 
 export default function CaseStudyHeader({ work }: { work: Work }) {
   const hasCover = Boolean(work.cover);
   const isSvg = hasCover && work.cover.toLowerCase().endsWith(".svg");
+  const summaryHtml = renderRichTextBlock(work.summary);
 
   return (
     <header className="relative pt-8 sm:pt-12">
@@ -49,7 +51,12 @@ export default function CaseStudyHeader({ work }: { work: Work }) {
             </h1>
           </div>
           <div className="flex flex-col items-start gap-5 lg:col-span-4">
-            {work.summary ? <p className="body-copy">{work.summary}</p> : null}
+            {summaryHtml ? (
+              <div
+                className="body-copy md-content"
+                dangerouslySetInnerHTML={{ __html: summaryHtml }}
+              />
+            ) : null}
             {work.livePreview || work.links?.length ? (
               <div className="flex flex-wrap gap-3">
                 {work.livePreview ? (

@@ -1,6 +1,6 @@
 import toolsData from "./data/tools.json";
 import type { Tool } from "../types";
-import { clampedNumber, records, text } from "./normalize";
+import { clampedNumber, records, richText, text } from "./normalize";
 
 export const tools: Tool[] = records(toolsData)
   .map((item, index): Tool => ({
@@ -8,7 +8,7 @@ export const tools: Tool[] = records(toolsData)
     name: text(item.name),
     category: text(item.category),
     proficiency: clampedNumber(item.proficiency, 0, 100, 0),
-    description: text(item.description),
+    description: richText(item.description),
   }))
   .filter(
     (tool) =>

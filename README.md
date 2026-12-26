@@ -7,10 +7,11 @@ Konten dikelola lewat **Gitara CMS** tanpa mengubah struktur JSON lama. Website 
 ## Arsitektur & versi framework
 
 - **Next.js** `16.5.3` (App Router, `output: "export"`, `trailingSlash: true`, `images.unoptimized: true`, `basePath` dari `NEXT_PUBLIC_BASE_PATH`).
-- **Gitara CMS core**: file upstream disalin apa adanya dari [`gitaracms/gitaracms.github.io`](https://github.com/gitaracms/gitaracms.github.io) branch `main`, commit **`09d34c1e0d2180fbd9e6d1df1d18e232355c612e`** (26 Desember 2026).
+- **Gitara CMS core**: file upstream disalin apa adanya dari [`gitaracms/gitaracms.github.io`](https://github.com/gitaracms/gitaracms.github.io) branch `main`, diverifikasi ulang terhadap commit **`220d63052ff1ca7b2a14bdae11662907772f2837`** (26 Desember 2026). `core/git-cms.js` dan `preview.js` identik dengan upstream; tidak ada dependency npm Gitara.
   - `core/git-cms.js` - `GitCMS` dengan alias `export { GitCMS as Gitara }`, mendukung public reader tanpa PAT.
   - `preview.js` - official visual-editing bridge; hanya menerima pesan dari origin `https://gitaracms.github.io` dan hanya untuk iframe.
-  - `core/markdown.js` - bundel Markdown dari referensi Gitara (marked `15.0.12` + DOMPurify `3.5.2`), dipakai lewat wrapper aman `src/lib/markdown.ts`.
+  - `core/markdown.js` - bundel Markdown dari referensi Gitara (marked `15.0.12` + DOMPurify `3.5.2`), dipakai lewat wrapper aman `src/lib/markdown.ts`. Rich Text memakai sanitizer allowlist deterministik di `src/lib/richtext.ts` agar aman di Node (static export) dan browser.
+  - Skema memakai `richtext` hanya untuk field paragraf panjang; `markdown` tetap dipakai untuk field narasi yang sudah kompatibel dengan mode Visual editor terbaru.
 - **PDF.js** `4.10.38` (legacy build) di-vendor di `public/vendor/pdfjs/` untuk merender preview CV dari satu file PDF. Tidak ada dependency Gitara dari npm.
 - **Konten**: JSON di `src/content/data/` di-import saat build melalui modul bertipe di `src/content/*.ts`. `data/schema.json` adalah kontrak field untuk Gitara Studio.
 - **Deploy**: `.github/workflows/deploy.yml` membangun `./out` dan deploy ke GitHub Pages setiap push ke `main`.
@@ -67,13 +68,23 @@ Semua konten editable ada di `src/content/data/` dan dibaca lewat modul di `src/
 | `site` - Profil & Kontak | single | `src/content/data/site.json` | 14 | `name`, `shortName`, `productName`, `role`, `tagline`, `location`, `availability`, `email`, `resumeUrl` (file PDF), `resumeFilename`, `timeZone`, `siteUrl`, `githubUrl`, `whatsappUrl` | Ya |
 | `about` - About / Who Am I | single | `src/content/data/about.json` | 3 | `statement` (Markdown), `image` (image), `imageAlt` | Tidak |
 | `approach` - Approach / Cara Kerja | single | `src/content/data/approach.json` | 2 | `label`, `intro` (Markdown) | Ya |
-| `works` - Portfolio / Case Studies | list | `src/content/data/works.json` | 14 | `slug`, `title`, `category`, `date`, `year`, `client`, `duration`, `summary`, `cover`, `coverAlt`, `gallery` (gallery), `tags` (tags), `livePreview`, `livePreviewLabel` | Tidak |
+| `works` - Portfolio / Case Studies | list | `src/content/data/works.json` | 14 | `slug`, `title`, `category`, `date`, `year`, `client`, `duration`, `summary` (Rich Text), `cover`, `coverAlt`, `gallery` (gallery), `tags` (tags), `livePreview`, `livePreviewLabel` | Tidak |
 | `experience` - Pengalaman | list | `src/content/data/experience.json` | 6 | `role`, `company`, `period`, `start`, `end`, `description` (Markdown) | Tidak |
-| `services` - Layanan | list | `src/content/data/services.json` | 2 | `title`, `description` | Tidak |
+| `services` - Layanan | list | `src/content/data/services.json` | 2 | `title`, `description` (Rich Text) | Tidak |
 | `clients` - Clients & Collaborators | list | `src/content/data/clients.json` | 2 | `name`, `sector` | Tidak |
-| `tools` - Tools & Keahlian | list | `src/content/data/tools.json` | 4 | `name`, `category`, `proficiency` (number), `description` | Tidak |
+| `tools` - Tools & Keahlian | list | `src/content/data/tools.json` | 4 | `name`, `category`, `proficiency` (number), `description` (Rich Text) | Tidak |
 
-Field schema hanya memakai tipe yang didukung Gitara: `text`, `textarea`, `image`, `gallery`, `file`, `tags`, `number`, `markdown`, `richtext`. Field URL ditulis sebagai `text` agar tetap dalam daftar tipe yang didukung.
+Field schema hanya memakai tipe yang didukung Gitara: `text`, `textarea`, `image`, `gallery`, `file`, `tags`, `number`, `markdown`, `richtext`. Field URL ditulis sebagai `text` agar tetap dalam daftar tipe yang didukung. Field pendek (judul, nama, kategori, tanggal, URL, angka) tidak diubah menjadi `richtext`.
+
+### Field Rich Text
+
+Field berikut bertipe `richtext` di `data/schema.json` dan menyimpan HTML dari editor Visual Gitara (mode **Visual** dan **Sumber** di Studio):
+
+- `works.summary` - ringkasan proyek di header case study
+- `services[].description` - deskripsi tiap layanan
+- `tools[].description` - deskripsi tiap tool
+
+Nilai lama berupa teks polos tetap didukung: renderer membungkusnya menjadi paragraf dan mengubah baris baru menjadi `<br>` tanpa perubahan visual. Field Markdown (`about.statement`, `approach.intro`, `experience[].description`) dipertahankan sebagai `markdown` karena sudah berfungsi di mode Visual editor terbaru.
 
 ### Data yang sengaja dipertahankan di luar schema
 
@@ -121,6 +132,20 @@ Renderer `src/lib/markdown.ts`:
 - Styling `.md-content` di `app/globals.css` mengikuti tipografi dan spacing yang sudah ada tanpa mengubah layout.
 
 Tetap bisa menulis Markdown biasa: `**bold**`, `_italic_`, `` `code` ``, list, blockquote, dan link.
+
+## Rich Text
+
+Renderer `src/lib/richtext.ts` mengubah field `richtext` menjadi HTML aman untuk static export Next.js:
+
+- **Sanitasi sebelum render**: tokenizer + allowlist tag (`p`, `br`, `hr`, `strong`, `em`, `del`, `code`, `pre`, `a`, `ul`, `ol`, `li`, `blockquote`, `h1`-`h6`) dan hanya atribut `href`/`title` pada link.
+- **Tag berbahaya dibuang bersama isinya** (`script`, `style`, `iframe`, `object`, `svg`, `form`, `img`, event handler, komentar HTML). Tag tak dikenal dihapus tetapi teksnya dipertahankan.
+- **Link aman**: hanya `http(s):`, `mailto:`, `tel:`, dan path same-origin; `javascript:`, `data:`, `vbscript:`, `//`, serta control character ditolak. Link diberi `rel="noopener noreferrer"`.
+- **Nesting valid**: paragraf bersarang ditutup otomatis, tag yang tidak ditutup diseimbangkan, dan paragraf kosong dibuang.
+- **Teks polos**: nilai lama tanpa tag diubah menjadi `<p>` dengan `<br>` untuk baris baru. Nilai `<p><br></p>` dianggap kosong.
+- **Metadata SEO**: `richTextToPlainText()` dipakai untuk deskripsi Open Graph/Twitter di halaman case study, sehingga metadata tidak berisi tag HTML.
+- **Konsisten antara server dan client**: sanitizer tidak memakai DOM, sehingga output build dan hydration sama dan tidak menimbulkan hydration mismatch.
+- **Konteks render**: `renderRichTextBlock()` untuk blok paragraf/list/heading; `renderRichTextInline()` untuk teks inline satu baris.
+- Styling `.md-content` di `app/globals.css` mencakup strong/b, em/i, del/s, heading, list, blockquote, code, dan line break tanpa mengubah layout atau animasi existing.
 
 ## Visual editing (Gitara Studio preview)
 
@@ -212,7 +237,8 @@ Test berjalan dengan Node built-in test runner (`tests/*.test.mjs`):
 
 - `tests/cms.test.mjs` - memakai mock GitHub API (bukan production): CRUD add/edit/delete lewat `GitCMS`/`Gitara`, `createOnly`, public reader tanpa PAT, upload PDF ke `public/resume.pdf`, preservasi field nested, dan pengecekan tidak ada credential di source/build.
 - `tests/markdown.test.mjs` - render inline/block, escaping raw HTML, penolakan skema link berbahaya, atribut link aman, dan degradasi gambar ke alt text.
-- `tests/schema.test.mjs` - validasi tipe field, field schema benar-benar ada di JSON dan dipakai frontend, preservasi field legacy, marker visual editing, dan aturan field PDF CV.
+- `tests/richtext.test.mjs` - sanitasi Rich Text (script/iframe/img/event handler), perbaikan nested paragraph, tag format, link aman, teks polos, output inline, dan teks polos metadata.
+- `tests/schema.test.mjs` - validasi tipe field, field schema benar-benar ada di JSON dan dipakai frontend, preservasi field legacy, marker visual editing, aturan field PDF CV, serta tipe field Rich Text/Markdown.
 
 Pengecekan browser (Playwright) tidak di-commit karena environment browser bersifat eksternal; lakukan smoke test manual atau jalankan pengujian browser terhadap `out/` sebelum rilis bila mengubah UI.
 
@@ -253,7 +279,7 @@ src/
     system/    GitaraPreview
     ui/        Reveal, Parallax, ScrollShift, ScrollProgress, CustomCursor...
   content/     typed content modules, normalize.ts, data/*.json
-  lib/         asset(), cn(), gitara.ts, markdown.ts, pdfPreview.ts,
+  lib/         asset(), cn(), gitara.ts, markdown.ts, richtext.ts, pdfPreview.ts,
                smoothScroll(), useHydratedReducedMotion.ts
   types/       shared content types
 tests/         unit tests (mock CMS, Markdown, schema)
@@ -261,7 +287,7 @@ tests/         unit tests (mock CMS, Markdown, schema)
 
 ## Kompatibilitas mundur
 
-- Struktur JSON lama, nama file, dan path aset lama dipertahankan; tidak ada data pengguna yang dimigrasi paksa.
+- Struktur JSON lama, nama file, dan path aset lama dipertahankan; tidak ada data pengguna yang dimigrasi paksa. Field `richtext` lama yang masih teks polos tetap dirender sebagai paragraf.
 - Properti unknown/nested tidak dihapus Studio dan tetap dipakai frontend (lihat daftar di atas).
 - Field URL di schema bertipe `text` sehingga tidak bergantung pada tipe `url` lama.
 - `site.resumePages` dan gambar `public/images/resume/*` tetap ada sebagai fallback PDF preview.

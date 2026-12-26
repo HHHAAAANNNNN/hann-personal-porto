@@ -5,6 +5,7 @@ import {
   isRecord,
   number,
   records,
+  richText,
   text,
   textList,
 } from "./normalize";
@@ -82,7 +83,7 @@ for (const item of records(worksData)) {
   if (!slug || seenSlugs.has(slug)) continue;
 
   const title = text(item.title);
-  const summary = text(item.summary);
+  const summary = richText(item.summary);
   const cover = text(item.cover);
   const body = normalizeBlocks(item.body);
   const coverVideo = normalizeCoverVideo(item.coverVideo);

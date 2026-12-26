@@ -83,7 +83,7 @@
         { "key": "year", "label": "Tahun", "type": "text" },
         { "key": "client", "label": "Client", "type": "text" },
         { "key": "duration", "label": "Durasi Proyek", "type": "text" },
-        { "key": "summary", "label": "Ringkasan", "type": "textarea" },
+        { "key": "summary", "label": "Ringkasan", "type": "richtext" },
         {
           "key": "cover",
           "label": "Gambar Cover",
@@ -133,7 +133,7 @@
       "itemLabel": "title",
       "fields": [
         { "key": "title", "label": "Judul Layanan", "type": "text" },
-        { "key": "description", "label": "Deskripsi", "type": "textarea" }
+        { "key": "description", "label": "Deskripsi", "type": "richtext" }
       ]
     },
     {
@@ -157,7 +157,7 @@
         { "key": "name", "label": "Nama Tool", "type": "text" },
         { "key": "category", "label": "Kategori", "type": "text" },
         { "key": "proficiency", "label": "Proficiency (%)", "type": "number" },
-        { "key": "description", "label": "Deskripsi", "type": "textarea" }
+        { "key": "description", "label": "Deskripsi", "type": "richtext" }
       ]
     }
   ]
